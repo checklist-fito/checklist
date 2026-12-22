@@ -1,14 +1,18 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Checklist de Inspeção de Frota</title>
+
 <style>
 :root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#182235;background:#f3f5f8}
-*{box-sizing:border-box}body{margin:0;padding:14px;max-width:900px;margin-inline:auto}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;max-width:900px;margin-inline:auto}
 header{background:#17345b;color:white;padding:20px;border-radius:16px;margin-bottom:14px}
-h1{font-size:1.35rem;margin:0 0 6px}header p{margin:0;color:#dbe7f6;font-size:.92rem}
+h1{font-size:1.35rem;margin:0 0 6px}
+header p{margin:0;color:#dbe7f6;font-size:.92rem}
 .card{background:white;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 2px 8px #14213d12}
 .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:block;font-size:.82rem;font-weight:650;margin-bottom:5px}
@@ -33,68 +37,174 @@ textarea{min-height:65px;resize:vertical}
 .primary{background:#17345b!important;color:white!important;border-color:#17345b!important}
 .small{font-size:.8rem;color:#687589}
 footer{text-align:center;padding:15px;color:#64748b;font-size:0.85rem;margin-top:20px;border-top:1px solid #e2e8f0}
-@media(max-width:520px){body{padding:9px}.fields{grid-template-columns:1fr}.statuses button{font-size:.82rem}.actions{grid-template-columns:1fr}}
-@media print{body{background:white;max-width:none}.actions{display:none}.card,.item{box-shadow:none;break-inside:avoid}header{background:#17345b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}footer{border-top:none}}
+
+button:disabled{opacity:.6;cursor:wait}
+
+/* Configuração para geração do PDF */
+body.pdf-export{
+    background:white;
+    max-width:900px;
+    margin:auto;
+    padding:10px;
+}
+
+body.pdf-export .actions,
+body.pdf-export > p.small{
+    display:none!important;
+}
+
+body.pdf-export .card,
+body.pdf-export .item{
+    box-shadow:none;
+    break-inside:avoid;
+}
+
+body.pdf-export header{
+    background:#17345b!important;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+}
+
+body.pdf-export .statuses button.active{
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+}
+
+@media(max-width:520px){
+    body{padding:9px}
+    .fields{grid-template-columns:1fr}
+    .statuses button{font-size:.82rem}
+    .actions{grid-template-columns:1fr}
+}
+
+@media print{
+    body{background:white;max-width:none}
+    .actions{display:none}
+    .card,.item{box-shadow:none;break-inside:avoid}
+    header{background:#17345b!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    footer{border-top:none}
+}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>Checklist de Inspeção da Frota</h1>
 <p>Preencha pelo celular durante a inspeção. O progresso fica salvo neste aparelho/navegador.</p>
 </header>
+
 <section class="card">
 <div class="fields">
-<div><label for="responsavel">Colaborador responsável</label><input id="responsavel" value="" placeholder="Digite o nome..." autocomplete="name"></div>
-<div><label for="frota">Frota / Veículo</label><input id="frota" value="" placeholder="Ex: 852"></div>
-<div><label for="data">Data da inspeção</label><input id="data" type="date"></div>
+<div>
+<label for="responsavel">Colaborador responsável</label>
+<input id="responsavel" value="" placeholder="Digite o nome..." autocomplete="name">
 </div>
-<div style="margin-top:14px;font-weight:750"><span id="count">0 de 29 itens avaliados</span></div>
-<div class="progress"><div id="bar"></div></div>
-<div class="small">Marque Conforme, Não Conforme ou Não se aplica. Registre os defeitos no campo de observações.</div>
+
+<div>
+<label for="frota">Frota / Veículo</label>
+<input id="frota" value="" placeholder="Ex: 852">
+</div>
+
+<div>
+<label for="data">Data da inspeção</label>
+<input id="data" type="date">
+</div>
+</div>
+
+<div style="margin-top:14px;font-weight:750">
+<span id="count">0 de 29 itens avaliados</span>
+</div>
+
+<div class="progress">
+<div id="bar"></div>
+</div>
+
+<div class="small">
+Marque Conforme, Não Conforme ou Não se aplica. Registre os defeitos no campo de observações.
+</div>
 </section>
+
 <div id="checklist"></div>
+
 <section class="card">
 <h2 class="group-title">Resumo / observações gerais</h2>
 <textarea id="geral" placeholder="Anotações adicionais..."></textarea>
 </section>
+
 <section class="card actions">
-<button class="primary" onclick="window.print()">Imprimir / salvar em PDF</button>
-<button onclick="exportCSV()">Exportar checklist (CSV)</button>
-<button onclick="clearAll()">Limpar respostas</button>
-<button onclick="shareSummary()">Compartilhar resumo</button>
+
+<button class="primary" id="sharePdfButton" onclick="sharePDF()">
+📄 Compartilhar checklist em PDF
+</button>
+
+<button onclick="exportCSV()">
+Exportar checklist (CSV)
+</button>
+
+<button onclick="clearAll()">
+Limpar respostas
+</button>
+
+<button onclick="shareSummary()">
+Compartilhar resumo
+</button>
+
 </section>
-<p class="small">Importante: os dados são guardados localmente neste navegador. Para compartilhar o mesmo checklist entre pessoas/aparelhos e centralizar respostas, publique-o numa plataforma online com armazenamento compartilhado.</p>
+
+<p class="small">
+Importante: os dados são guardados localmente neste navegador. Para compartilhar o mesmo checklist entre pessoas/aparelhos e centralizar respostas, publique-o numa plataforma online com armazenamento compartilhado.
+</p>
 
 <footer>
-  Sistema desenvolvido por <strong>David</strong>
+Sistema desenvolvido por <strong>David</strong>
 </footer>
 
+<!-- Biblioteca para gerar PDF diretamente pelo HTML -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
 <script>
+
 const groups = [
+
 ["01 - VISÃO GERAL",[
 ["01.01","Banco","BANCO: VERIFICAR CONSERVAÇÃO DO BANCO (TROCAR, SE NECESSÁRIO)"],
 ["01.02","Retrovisores","RETROVISORES: VERIFICAR ESPELHOS E FIXAÇÃO (TROCAR, SE NECESSÁRIO)"],
-["01.03","Funilaria","FUNILARIA: VERIFICAR TRINCAS, DESGASTES E AVARIAS EM GERAL NO TANQUE / ESCAPE / CARENAGENS / CHASSI"]]],
+["01.03","Funilaria","FUNILARIA: VERIFICAR TRINCAS, DESGASTES E AVARIAS EM GERAL NO TANQUE / ESCAPE / CARENAGENS / CHASSI"]
+]],
+
 ["02 - SISTEMA DE RODAGEM",[
 ["02.01","Pneus","PNEUS: VERIFICAR CONSERVAÇÃO E CALIBRAÇÃO DOS PNEUS"],
-["02.02","Rodas","RODAS: VERIFICAR CONSERVAÇÃO DOS ROLAMENTOS DAS RODAS E REALIZAR LIMPEZA DAS RODAS"]]],
+["02.02","Rodas","RODAS: VERIFICAR CONSERVAÇÃO DOS ROLAMENTOS DAS RODAS E REALIZAR LIMPEZA DAS RODAS"]
+]],
+
 ["03 - MOTOR",[
 ["03.01","Ruídos","RUÍDOS: VERIFICAR E IDENTIFICAR RUÍDOS ANORMAIS NO MOTOR (ABRIR A TAMPA DA VÁLVULA SE NECESSÁRIO)"],
-["03.02","Vazamentos","VAZAMENTOS: VERIFICAR SE EXISTEM VAZAMENTOS (CASO IDENTIFIQUE, REALIZAR RETIRADA E TROCAR O REPARO)"]]],
+["03.02","Vazamentos","VAZAMENTOS: VERIFICAR SE EXISTEM VAZAMENTOS (CASO IDENTIFIQUE, REALIZAR RETIRADA E TROCAR O REPARO)"]
+]],
+
 ["04 - SUSPENSÃO",[
 ["04.01","Balanças","BALANÇAS: VERIFICAR DESGASTE DOS ROLAMENTOS E BUCHAS (TROCAR, SE NECESSÁRIO)"],
 ["04.02","Direção","DIREÇÃO: RETIRAR E REALIZAR LAVAGEM NO ROLAMENTO DE DIREÇÃO"],
-["04.03","Amortecedor","AMORTECEDOR: VERIFICAR CONSERVAÇÃO DOS CILINDROS DAS BENGALAS E SANFONAS (TROCAR, SE NECESSÁRIO)"]]],
+["04.03","Amortecedor","AMORTECEDOR: VERIFICAR CONSERVAÇÃO DOS CILINDROS DAS BENGALAS E SANFONAS (TROCAR, SE NECESSÁRIO)"]
+]],
+
 ["05 - TRAÇÃO",[
 ["05.01","Transmissão","TRANSMISSÃO: VERIFICAR CONSERVAÇÃO DO KIT DE TRANSMISSÃO - CORRENTE, PINHÃO E COROA"],
-["05.02","Marchas","MARCHAS: VERIFICAR FUNCIONAMENTO GERAL DAS MARCHAS"]]],
+["05.02","Marchas","MARCHAS: VERIFICAR FUNCIONAMENTO GERAL DAS MARCHAS"]
+]],
+
 ["06 - FILTRO",[
 ["06.01","Filtro de ar","FILTRO DE AR: RETIRAR E VERIFICAR CONSERVAÇÃO DO FILTRO DE AR (TROCAR, SE NECESSÁRIO)"],
-["06.02","Filtro de combustível","FILTRO DE COMBUSTÍVEL: RETIRAR E VERIFICAR CONSERVAÇÃO DO FILTRO DE COMBUSTÍVEL (TROCAR, SE NECESSÁRIO)"]]],
+["06.02","Filtro de combustível","FILTRO DE COMBUSTÍVEL: RETIRAR E VERIFICAR CONSERVAÇÃO DO FILTRO DE COMBUSTÍVEL (TROCAR, SE NECESSÁRIO)"]
+]],
+
 ["07 - SISTEMA DE FREIO",[
 ["07.01","Freios","FREIOS: FAZER REGULAGEM DOS FREIOS"],
 ["07.02","Lonas","LONAS: VERIFICAR DESGASTE DAS LONAS (TROCAR, SE NECESSÁRIO)"],
-["07.03","Pastilhas","PASTILHAS: VERIFICAR DESGASTE DAS PASTILHAS (TROCAR, SE NECESSÁRIO)"]]],
+["07.03","Pastilhas","PASTILHAS: VERIFICAR DESGASTE DAS PASTILHAS (TROCAR, SE NECESSÁRIO)"]
+]],
+
 ["08 - SISTEMA ELÉTRICO",[
 ["08.01","Painel","PAINEL: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DO INDICADOR DE COMBUSTÍVEL E VELOCÍMETRO"],
 ["08.02","Farol","FAROL: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DO FAROL ALTO E BAIXO"],
@@ -102,114 +212,439 @@ const groups = [
 ["08.04","Luz de freio / setas","LUZ DE FREIO: REALIZAR TESTE E VERIFICAR FUNCIONAMENTO DA LUZ DE FREIO / SETAS"],
 ["08.05","Bateria","BATERIA: MEDIR AMPERAGEM DA BATERIA COM MULTÍMETRO (TROCAR BATERIA, SE NECESSÁRIO)"],
 ["08.06","Fusíveis","FUSÍVEIS: VERIFICAR CONSERVAÇÃO E FUNCIONAMENTO DOS FUSÍVEIS (TROCAR, SE NECESSÁRIO)"],
-["08.07","Cabos","CABOS: VERIFICAR CONSERVAÇÃO DO CABO DA EMBREAGEM E DO FREIO (TROCAR, SE NECESSÁRIO)"]]],
+["08.07","Cabos","CABOS: VERIFICAR CONSERVAÇÃO DO CABO DA EMBREAGEM E DO FREIO (TROCAR, SE NECESSÁRIO)"]
+]],
+
 ["09 - LUBRIFICAÇÃO",[
 ["09.01","Rodagem","RODAGEM: LUBRIFICAR ROLAMENTOS DAS RODAS"],
 ["09.02","Motor","MOTOR: VERIFICAR NÍVEL DO ÓLEO DO MOTOR / TROCAR ÓLEO DO MOTOR"],
 ["09.03","Freios","FREIOS: VERIFICAR NÍVEL DO ÓLEO DOS FREIOS / TROCAR ÓLEO DOS FREIOS"],
 ["09.04","Amortecedor","AMORTECEDOR: TROCAR ÓLEO DOS CILINDROS DAS BENGALAS"],
 ["09.05","Cabos","CABOS: LUBRIFICAR CABO DA EMBREAGEM, CABO DO FREIO E CABO DO ACELERADOR"],
-["09.06","Balanças","BALANÇAS: LUBRIFICAR ROLAMENTOS DAS BALANÇAS"]]]
+["09.06","Balanças","BALANÇAS: LUBRIFICAR ROLAMENTOS DAS BALANÇAS"]
+]]
+
 ];
 
 const total=groups.reduce((n,g)=>n+g[1].length,0);
 const root=document.getElementById('checklist');
 
 groups.forEach(([group,items])=>{
- const section=document.createElement('section');section.className='card';
- const h=document.createElement('h2');h.className='group-title';h.textContent=group;section.appendChild(h);
+
+ const section=document.createElement('section');
+ section.className='card';
+
+ const h=document.createElement('h2');
+ h.className='group-title';
+ h.textContent=group;
+ section.appendChild(h);
+
  items.forEach(([code,name,desc])=>{
-  const item=document.createElement('div');item.className='item';item.dataset.code=code;item.dataset.name=name;item.dataset.desc=desc;
-  item.innerHTML=`<div class="item-top"><span class="code">${code}</span><div class="item-name">${name}</div></div><div class="item-desc">${desc}</div><div class="statuses">${['Conforme','Não Conforme','Não se aplica'].map(v=>`<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`).join('')}</div><div class="note"><label>Observações / pendências</label><input class="obs" placeholder="Ex.: peça quebrada, vazamento..." /></div>`;
-  item.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{item.querySelectorAll('button').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false')});btn.classList.add('active');btn.setAttribute('aria-pressed','true');update()}));
+
+  const item=document.createElement('div');
+  item.className='item';
+  item.dataset.code=code;
+  item.dataset.name=name;
+  item.dataset.desc=desc;
+
+  item.innerHTML=`
+  <div class="item-top">
+    <span class="code">${code}</span>
+    <div class="item-name">${name}</div>
+  </div>
+
+  <div class="item-desc">${desc}</div>
+
+  <div class="statuses">
+    ${['Conforme','Não Conforme','Não se aplica'].map(v=>
+      `<button type="button" data-v="${v}" aria-pressed="false">${v}</button>`
+    ).join('')}
+  </div>
+
+  <div class="note">
+    <label>Observações / pendências</label>
+    <input class="obs" placeholder="Ex.: peça quebrada, vazamento..." />
+  </div>
+  `;
+
+  item.querySelectorAll('button').forEach(btn=>
+    btn.addEventListener('click',()=>{
+
+      item.querySelectorAll('button').forEach(b=>{
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed','false');
+      });
+
+      btn.classList.add('active');
+      btn.setAttribute('aria-pressed','true');
+
+      update();
+    })
+  );
+
   item.querySelector('.obs').addEventListener('input',update);
+
   section.appendChild(item);
- });root.appendChild(section);
+
+ });
+
+ root.appendChild(section);
+
 });
 
 document.getElementById('data').value=new Date().toISOString().slice(0,10);
 
 function update(){
+
  let done=0;
- document.querySelectorAll('.item').forEach(i=>{if(i.querySelector('.active'))done++});
- document.getElementById('count').textContent=`${done} de ${total} itens avaliados`;
- document.getElementById('bar').style.width=(done/total*100)+'%';
+
+ document.querySelectorAll('.item').forEach(i=>{
+   if(i.querySelector('.active'))done++;
+ });
+
+ document.getElementById('count').textContent=
+ `${done} de ${total} itens avaliados`;
+
+ document.getElementById('bar').style.width=
+ (done/total*100)+'%';
+
  save();
 }
 
 function save(){
+
  try{
+
   const data={
+
    responsavel:document.getElementById('responsavel').value,
    frota:document.getElementById('frota').value,
    data:document.getElementById('data').value,
    geral:document.getElementById('geral').value,
-   items:[...document.querySelectorAll('.item')].map(i=>({code:i.dataset.code,status:i.querySelector('.active')?.dataset.v||'',obs:i.querySelector('.obs').value}))
+
+   items:[...document.querySelectorAll('.item')].map(i=>({
+     code:i.dataset.code,
+     status:i.querySelector('.active')?.dataset.v||'',
+     obs:i.querySelector('.obs').value
+   }))
+
   };
-  localStorage.setItem('frotaChecklistGeral',JSON.stringify(data));
+
+  localStorage.setItem(
+    'frotaChecklistGeral',
+    JSON.stringify(data)
+  );
+
  }catch(e){}
+
 }
 
 function load(){
+
  try{
-  const d=JSON.parse(localStorage.getItem('frotaChecklistGeral')||'null');
+
+  const d=JSON.parse(
+    localStorage.getItem('frotaChecklistGeral')||'null'
+  );
+
   if(!d)return;
-  ['responsavel','frota','data','geral'].forEach(k=>{if(d[k]!==undefined)document.getElementById(k).value=d[k]});
-  (d.items||[]).forEach(x=>{
-   const i=[...document.querySelectorAll('.item')].find(el=>el.dataset.code===x.code);
-   if(!i)return;
-   const b=[...i.querySelectorAll('button')].find(el=>el.dataset.v===x.status);
-   if(b){b.classList.add('active');b.setAttribute('aria-pressed','true')}
-   i.querySelector('.obs').value=x.obs||''
+
+  ['responsavel','frota','data','geral'].forEach(k=>{
+    if(d[k]!==undefined)
+      document.getElementById(k).value=d[k];
   });
+
+  (d.items||[]).forEach(x=>{
+
+   const i=[...document.querySelectorAll('.item')]
+     .find(el=>el.dataset.code===x.code);
+
+   if(!i)return;
+
+   const b=[...i.querySelectorAll('button')]
+     .find(el=>el.dataset.v===x.status);
+
+   if(b){
+     b.classList.add('active');
+     b.setAttribute('aria-pressed','true');
+   }
+
+   i.querySelector('.obs').value=x.obs||'';
+
+  });
+
   update();
+
  }catch(e){}
+
 }
 
-['responsavel','frota','data','geral'].forEach(k=>document.getElementById(k).addEventListener('input',save));
+['responsavel','frota','data','geral'].forEach(k=>
+ document.getElementById(k).addEventListener('input',save)
+);
 
 function exportCSV(){
- const rows=[['Código','Grupo','Item','Status','Observações','Responsável','Frota','Data']];
+
+ const rows=[
+  ['Código','Grupo','Item','Status','Observações','Responsável','Frota','Data']
+ ];
+
  document.querySelectorAll('.item').forEach(i=>{
-  rows.push([i.dataset.code,i.closest('.card').querySelector('h2').textContent,i.dataset.name,i.querySelector('.active')?.dataset.v||'Não avaliado',i.querySelector('.obs').value,document.getElementById('responsavel').value,document.getElementById('frota').value,document.getElementById('data').value])
+
+  rows.push([
+   i.dataset.code,
+   i.closest('.card').querySelector('h2').textContent,
+   i.dataset.name,
+   i.querySelector('.active')?.dataset.v||'Não avaliado',
+   i.querySelector('.obs').value,
+   document.getElementById('responsavel').value,
+   document.getElementById('frota').value,
+   document.getElementById('data').value
+  ]);
+
  });
- const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+
+ const csv=rows.map(r=>
+   r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')
+ ).join('\r\n');
+
  const a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'}));
- a.download='checklist_frota_'+(document.getElementById('frota').value||'geral')+'.csv';
+
+ a.href=URL.createObjectURL(
+   new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})
+ );
+
+ a.download='checklist_frota_'+
+ (document.getElementById('frota').value||'geral')+'.csv';
+
  a.click();
+
  URL.revokeObjectURL(a.href);
+
 }
 
 function clearAll(){
+
  if(!confirm('Apagar todas as respostas deste aparelho?'))return;
+
  document.querySelectorAll('.item').forEach(i=>{
-  i.querySelectorAll('button').forEach(b=>{b.classList.remove('active');b.setAttribute('aria-pressed','false')});
-  i.querySelector('.obs').value=''
+
+  i.querySelectorAll('button').forEach(b=>{
+    b.classList.remove('active');
+    b.setAttribute('aria-pressed','false');
+  });
+
+  i.querySelector('.obs').value='';
+
  });
+
  document.getElementById('responsavel').value='';
  document.getElementById('frota').value='';
  document.getElementById('geral').value='';
+
  localStorage.removeItem('frotaChecklistGeral');
+
  update();
+
 }
 
-async function shareSummary(){
- const lines=[`Checklist Frota: ${document.getElementById('frota').value||'Não informada'}`,`Responsável: ${document.getElementById('responsavel').value||'Não informado'}`,`Data: ${document.getElementById('data').value}`];
- document.querySelectorAll('.item').forEach(i=>{
-  const s=i.querySelector('.active')?.dataset.v||'Não avaliado';
-  const o=i.querySelector('.obs').value;
-  lines.push(`${i.dataset.code} ${i.dataset.name}: ${s}${o?' — '+o:''}`)
- });
- if(document.getElementById('geral').value)lines.push('Observações gerais: '+document.getElementById('geral').value);
- const txt=lines.join('\n');
+/* NOVA FUNÇÃO: GERAR E COMPARTILHAR PDF */
+
+async function sharePDF(){
+
+ const botao=document.getElementById('sharePdfButton');
+
+ if(!window.html2pdf){
+
+  alert('Não foi possível carregar o gerador de PDF. Verifique sua internet e tente novamente.');
+  return;
+
+ }
+
+ const frota=document.getElementById('frota').value||'geral';
+
+ const nomeArquivo=`Checklist_Frota_${frota}.pdf`;
+
  try{
-  if(navigator.share)await navigator.share({title:'Checklist de inspeção',text:txt});
-  else{await navigator.clipboard.writeText(txt);alert('Resumo copiado. Cole no WhatsApp ou onde preferir.')}
+
+  botao.disabled=true;
+  botao.textContent='Gerando PDF...';
+
+  save();
+
+  // Prepara a página para gerar o PDF
+  document.body.classList.add('pdf-export');
+
+  const opcoes={
+
+   margin:[8,8,8,8],
+
+   filename:nomeArquivo,
+
+   image:{
+    type:'jpeg',
+    quality:0.98
+   },
+
+   html2canvas:{
+    scale:2,
+    useCORS:true,
+    backgroundColor:'#ffffff',
+    scrollY:0
+   },
+
+   jsPDF:{
+    unit:'mm',
+    format:'a4',
+    orientation:'portrait'
+   },
+
+   pagebreak:{
+    mode:['css','legacy'],
+    avoid:['.item']
+   }
+
+  };
+
+  // Gera o PDF diretamente, sem abrir impressão
+  const pdfBlob=await html2pdf()
+   .set(opcoes)
+   .from(document.body)
+   .outputPdf('blob');
+
+  document.body.classList.remove('pdf-export');
+
+  // Cria o arquivo PDF para compartilhamento
+  const arquivo=new File(
+   [pdfBlob],
+   nomeArquivo,
+   {type:'application/pdf'}
+  );
+
+  // Compartilhamento nativo do iPhone e Android
+  if(
+   navigator.share &&
+   navigator.canShare &&
+   navigator.canShare({files:[arquivo]})
+  ){
+
+   await navigator.share({
+
+    title:'Checklist de Inspeção da Frota',
+
+    text:`Checklist da frota ${frota}`,
+
+    files:[arquivo]
+
+   });
+
+  }else{
+
+   // Alternativa: baixar o PDF caso o navegador
+   // não ofereça compartilhamento de arquivos
+
+   const url=URL.createObjectURL(pdfBlob);
+
+   const link=document.createElement('a');
+
+   link.href=url;
+   link.download=nomeArquivo;
+
+   document.body.appendChild(link);
+   link.click();
+   link.remove();
+
+   setTimeout(()=>{
+    URL.revokeObjectURL(url);
+   },10000);
+
+   alert(
+    'O PDF foi baixado. Abra o arquivo e utilize a opção Compartilhar para enviá-lo ao WhatsApp.'
+   );
+
+  }
+
+ }catch(erro){
+
+  if(erro.name!=='AbortError'){
+
+   console.error('Erro ao gerar PDF:',erro);
+
+   alert('Não foi possível gerar ou compartilhar o PDF. Verifique sua conexão e tente novamente.');
+
+  }
+
+ }finally{
+
+  document.body.classList.remove('pdf-export');
+
+  botao.disabled=false;
+
+  botao.textContent='📄 Compartilhar checklist em PDF';
+
+ }
+
+}
+
+/* COMPARTILHAR RESUMO EM TEXTO */
+
+async function shareSummary(){
+
+ const lines=[
+
+  `Checklist Frota: ${document.getElementById('frota').value||'Não informada'}`,
+
+  `Responsável: ${document.getElementById('responsavel').value||'Não informado'}`,
+
+  `Data: ${document.getElementById('data').value}`
+
+ ];
+
+ document.querySelectorAll('.item').forEach(i=>{
+
+  const s=i.querySelector('.active')?.dataset.v||'Não avaliado';
+
+  const o=i.querySelector('.obs').value;
+
+  lines.push(
+   `${i.dataset.code} ${i.dataset.name}: ${s}${o?' — '+o:''}`
+  );
+
+ });
+
+ if(document.getElementById('geral').value){
+
+  lines.push(
+   'Observações gerais: '+document.getElementById('geral').value
+  );
+
+ }
+
+ const txt=lines.join('\n');
+
+ try{
+
+  if(navigator.share){
+
+   await navigator.share({
+    title:'Checklist de inspeção',
+    text:txt
+   });
+
+  }else{
+
+   await navigator.clipboard.writeText(txt);
+
+   alert('Resumo copiado. Cole no WhatsApp ou onde preferir.');
+
+  }
+
  }catch(e){}
+
 }
 
 load();
+
 </script>
 </body>
 </html>
