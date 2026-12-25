@@ -123,7 +123,7 @@ Marque Conforme, Não Conforme ou Não se aplica. Registre os defeitos no campo 
 </section>
 
 <p class="small">
-Ao compartilhar o PDF, os itens não conformes e suas observações são enviados automaticamente para a base central da oficina, em segundo plano.
+Ao compartilhar o PDF, os status dos 25 itens e suas observações são enviados automaticamente para a base central da oficina, em segundo plano.
 </p>
 
 <footer>Sistema desenvolvido por <strong>David</strong></footer>
@@ -358,23 +358,50 @@ function clearAll(){
 let centralSavePending = false;
 
 function buildCentralPayload(){
- const naoConformes = [...document.querySelectorAll('.item')]
-  .filter(i => i.querySelector('.active')?.dataset.v === 'Não Conforme')
-  .map(i => ({
+ // Envia TODOS os 25 itens, inclusive Conforme e Não se aplica.
+ // Isso permite confirmar uma solução somente quando houver um status
+ // explicitamente marcado como "Conforme" em um levantamento posterior.
+ const itens = [...document.querySelectorAll('.item')].map(i => {
+  const status = i.querySelector('.active')?.dataset.v || '';
+  return {
    codigo: i.dataset.code,
    item: i.dataset.name,
    descricao: i.dataset.desc,
+   grupo: i.closest('.card')?.querySelector('h2')?.textContent || '',
+   status,
+   avaliado: Boolean(status),
    observacao: i.querySelector('.obs').value.trim()
+  };
+ });
+
+ // Mantém a lista antiga para compatibilidade com o Apps Script atual.
+ const naoConformes = itens
+  .filter(i => i.status === 'Não Conforme')
+  .map(i => ({
+   codigo: i.codigo,
+   item: i.item,
+   descricao: i.descricao,
+   observacao: i.observacao
   }));
 
+ const totalConformes = itens.filter(i => i.status === 'Conforme').length;
+ const totalNaoSeAplica = itens.filter(i => i.status === 'Não se aplica').length;
+ const totalAvaliados = itens.filter(i => i.avaliado).length;
+
  return {
+  schemaVersion: 2,
   id: 'INS-' + Date.now() + '-' + Math.random().toString(36).slice(2,7).toUpperCase(),
   enviadoEm: new Date().toISOString(),
   responsavel: document.getElementById('responsavel').value.trim(),
   frota: document.getElementById('frota').value,
   data: document.getElementById('data').value,
   totalItens: total,
+  totalAvaliados,
+  totalNaoAvaliados: total - totalAvaliados,
+  totalConformes,
   totalNaoConformes: naoConformes.length,
+  totalNaoSeAplica,
+  itens,
   naoConformes,
   observacoesGerais: document.getElementById('geral').value.trim()
  };
