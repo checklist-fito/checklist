@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -117,15 +116,14 @@ Marque Conforme, Não Conforme ou Não se aplica. Registre os defeitos no campo 
 </section>
 
 <section class="card actions">
-<button class="primary" id="saveAndShareButton" onclick="saveToCentralAndShare()">☁️ Salvar levantamento e compartilhar PDF</button>
-<button id="sharePdfButton" onclick="sharePDF()">📄 Compartilhar checklist em PDF</button>
+<button class="primary" id="sharePdfButton" onclick="saveAndSharePDF()">📄 Compartilhar checklist em PDF</button>
 <button onclick="exportCSV()">Exportar checklist (CSV)</button>
 <button onclick="clearAll()">Limpar respostas</button>
 <button onclick="shareSummary()">Compartilhar resumo</button>
 </section>
 
 <p class="small">
-Ao salvar, os itens não conformes e suas observações serão enviados para a base central da oficina. O PDF será preparado em seguida. O salvamento central depende da configuração do endereço do serviço.
+Ao compartilhar o PDF, os itens não conformes e suas observações são enviados automaticamente para a base central da oficina, em segundo plano.
 </p>
 
 <footer>Sistema desenvolvido por <strong>David</strong></footer>
@@ -134,11 +132,10 @@ Ao salvar, os itens não conformes e suas observações serão enviados para a b
 <form id="centralSaveForm" method="POST" target="centralSaveFrame" style="display:none">
 <input type="hidden" name="payload" id="centralPayload">
 </form>
-
 <script>
+// COLE AQUI A URL DO WEB APP DO GOOGLE APPS SCRIPT APÓS PUBLICÁ-LO.
 const CENTRAL_ENDPOINT = "https://script.google.com/macros/s/AKfycbzE4HxgcbqHwi3vAojfMNN16S03DQk7Uwom8tjbMS9xmWS2hCil4Y_ynEi4CX8zh5kcsQ/exec";
 </script>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 <script>
@@ -247,6 +244,8 @@ groups.forEach(([group,items])=>{
  root.appendChild(section);
 });
 
+// A data começa em branco e nenhuma resposta vem pré-selecionada.
+
 function update(){
  let done=0;
  document.querySelectorAll('.item').forEach(i=>{
@@ -276,7 +275,9 @@ function save(){
 
 function load(){
  try{
+  // Remove os dados antigos da versão anterior.
   localStorage.removeItem('frotaChecklistGeral_v2');
+
   const d=JSON.parse(localStorage.getItem('frotaChecklistGeral_v3_limpo')||'null');
   if(!d)return;
 
@@ -304,6 +305,7 @@ function load(){
 ['responsavel','frota','data','geral'].forEach(k=>
  document.getElementById(k).addEventListener('input',save)
 );
+
 document.getElementById('frota').addEventListener('change',save);
 
 function exportCSV(){
@@ -354,7 +356,6 @@ function clearAll(){
 }
 
 let centralSavePending = false;
-let centralSaveTimer = null;
 
 function buildCentralPayload(){
  const naoConformes = [...document.querySelectorAll('.item')]
@@ -379,69 +380,51 @@ function buildCentralPayload(){
  };
 }
 
-function saveToCentralAndShare(){
- if(centralSavePending) return;
+function saveToCentralInBackground(){
+ // O formulário é enviado para um iframe invisível. Não aguardamos resposta:
+ // o PDF começa a ser preparado imediatamente após o envio ser iniciado.
+ try {
+  const payload = buildCentralPayload();
+  const form = document.getElementById('centralSaveForm');
+  form.action = CENTRAL_ENDPOINT;
+  document.getElementById('centralPayload').value = JSON.stringify(payload);
+  form.submit();
+  return true;
+ } catch (error) {
+  console.error('Falha ao iniciar envio para a base central:', error);
+  return false;
+ }
+}
 
- if(!CENTRAL_ENDPOINT || CENTRAL_ENDPOINT.includes('COLE_AQUI')){
-  alert('Configure a URL do Google Apps Script no HTML.');
+function saveAndSharePDF(){
+ if (centralSavePending) return;
+
+ if (!CENTRAL_ENDPOINT || CENTRAL_ENDPOINT.includes('COLE_AQUI')) {
+  alert('O endereço da base central não está configurado.');
   return;
  }
 
  const responsavel = document.getElementById('responsavel').value.trim();
  const frota = document.getElementById('frota').value;
  const data = document.getElementById('data').value;
-
- if(!responsavel || !frota || !data){
-  alert('Preencha o nome do colaborador, a frota e a data da inspeção antes de salvar.');
+ if (!responsavel || !frota || !data) {
+  alert('Preencha o nome do colaborador, a frota e a data da inspeção antes de compartilhar.');
   return;
  }
 
- const payload = buildCentralPayload();
- const botao = document.getElementById('saveAndShareButton');
-
- centralSavePending = true;
- botao.disabled = true;
- botao.textContent = 'Enviando levantamento...';
  save();
+ centralSavePending = true;
+ const envioIniciado = saveToCentralInBackground();
 
- const form = document.getElementById('centralSaveForm');
- form.action = CENTRAL_ENDPOINT;
- document.getElementById('centralPayload').value = JSON.stringify(payload);
-
- const onMessage = async (event) => {
-  if(event.origin !== 'https://script.google.com' &&
-     event.origin !== 'https://script.googleusercontent.com') return;
-
-  if(!event.data || event.data.type !== 'FROTA_CHECKLIST_SAVE') return;
-
-  window.removeEventListener('message', onMessage);
-  clearTimeout(centralSaveTimer);
+ // O envio central ocorre em segundo plano. Não bloqueia a geração nem
+ // a abertura do compartilhamento do PDF.
+ sharePDF().finally(() => {
   centralSavePending = false;
-  botao.disabled = false;
+ });
 
-  if(event.data.ok){
-   botao.textContent = 'Salvo! Preparando PDF...';
-   try { await sharePDF(); }
-   finally { botao.textContent = '☁️ Salvar levantamento e compartilhar PDF'; }
-  }else{
-   botao.textContent = '☁️ Salvar levantamento e compartilhar PDF';
-   alert('Não foi possível confirmar o salvamento central: ' +
-    (event.data.error || 'erro desconhecido') +
-    '. O PDF não será iniciado para evitar perder o registro.');
-  }
- };
-
- window.addEventListener('message', onMessage);
-
- centralSaveTimer = setTimeout(()=>{
-  window.removeEventListener('message', onMessage);
-  centralSavePending = false;
-  botao.disabled = false;
-  botao.textContent = '☁️ Salvar levantamento e compartilhar PDF';
-  alert('O serviço não confirmou o recebimento. Verifique a URL, a publicação do Apps Script e sua conexão antes de tentar novamente.');
- },25000);
-
- form.submit();
+ if (!envioIniciado) {
+  console.warn('O PDF será gerado, mas não foi possível iniciar o envio central.');
+ }
 }
 
 async function sharePDF(){
