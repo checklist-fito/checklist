@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -133,10 +134,11 @@ Ao salvar, os itens não conformes e suas observações serão enviados para a b
 <form id="centralSaveForm" method="POST" target="centralSaveFrame" style="display:none">
 <input type="hidden" name="payload" id="centralPayload">
 </form>
+
 <script>
-// COLE AQUI A URL DO WEB APP DO GOOGLE APPS SCRIPT APÓS PUBLICÁ-LO.
-const CENTRAL_ENDPOINT = "https://script.google.com/macros/s/AKfycbwkbLX3ZbtBpBdM_5fafBUAeTvqAxVglukIkuAAblpPm266ouAqA95tR77XWSwXLfQ6/exec";
+const CENTRAL_ENDPOINT = "https://script.google.com/macros/s/AKfycbzE4HxgcbqHwi3vAojfMNN16S03DQk7Uwom8tjbMS9xmWS2hCil4Y_ynEi4CX8zh5kcsQ/exec";
 </script>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 <script>
@@ -245,8 +247,6 @@ groups.forEach(([group,items])=>{
  root.appendChild(section);
 });
 
-// A data começa em branco e nenhuma resposta vem pré-selecionada.
-
 function update(){
  let done=0;
  document.querySelectorAll('.item').forEach(i=>{
@@ -276,9 +276,7 @@ function save(){
 
 function load(){
  try{
-  // Remove os dados antigos da versão anterior.
   localStorage.removeItem('frotaChecklistGeral_v2');
-
   const d=JSON.parse(localStorage.getItem('frotaChecklistGeral_v3_limpo')||'null');
   if(!d)return;
 
@@ -306,7 +304,6 @@ function load(){
 ['responsavel','frota','data','geral'].forEach(k=>
  document.getElementById(k).addEventListener('input',save)
 );
-
 document.getElementById('frota').addEventListener('change',save);
 
 function exportCSV(){
@@ -368,6 +365,7 @@ function buildCentralPayload(){
    descricao: i.dataset.desc,
    observacao: i.querySelector('.obs').value.trim()
   }));
+
  return {
   id: 'INS-' + Date.now() + '-' + Math.random().toString(36).slice(2,7).toUpperCase(),
   enviadoEm: new Date().toISOString(),
@@ -383,19 +381,24 @@ function buildCentralPayload(){
 
 function saveToCentralAndShare(){
  if(centralSavePending) return;
+
  if(!CENTRAL_ENDPOINT || CENTRAL_ENDPOINT.includes('COLE_AQUI')){
-  alert('Antes de usar, configure a URL do Google Apps Script no campo CENTRAL_ENDPOINT do HTML.');
+  alert('Configure a URL do Google Apps Script no HTML.');
   return;
  }
+
  const responsavel = document.getElementById('responsavel').value.trim();
  const frota = document.getElementById('frota').value;
  const data = document.getElementById('data').value;
+
  if(!responsavel || !frota || !data){
   alert('Preencha o nome do colaborador, a frota e a data da inspeção antes de salvar.');
   return;
  }
+
  const payload = buildCentralPayload();
  const botao = document.getElementById('saveAndShareButton');
+
  centralSavePending = true;
  botao.disabled = true;
  botao.textContent = 'Enviando levantamento...';
@@ -406,29 +409,38 @@ function saveToCentralAndShare(){
  document.getElementById('centralPayload').value = JSON.stringify(payload);
 
  const onMessage = async (event) => {
-  if(event.origin !== 'https://script.google.com' && event.origin !== 'https://script.googleusercontent.com') return;
+  if(event.origin !== 'https://script.google.com' &&
+     event.origin !== 'https://script.googleusercontent.com') return;
+
   if(!event.data || event.data.type !== 'FROTA_CHECKLIST_SAVE') return;
+
   window.removeEventListener('message', onMessage);
   clearTimeout(centralSaveTimer);
   centralSavePending = false;
   botao.disabled = false;
+
   if(event.data.ok){
    botao.textContent = 'Salvo! Preparando PDF...';
    try { await sharePDF(); }
    finally { botao.textContent = '☁️ Salvar levantamento e compartilhar PDF'; }
   }else{
    botao.textContent = '☁️ Salvar levantamento e compartilhar PDF';
-   alert('Não foi possível confirmar o salvamento central: ' + (event.data.error || 'erro desconhecido') + '. O PDF não será iniciado para evitar perder o registro.');
+   alert('Não foi possível confirmar o salvamento central: ' +
+    (event.data.error || 'erro desconhecido') +
+    '. O PDF não será iniciado para evitar perder o registro.');
   }
  };
+
  window.addEventListener('message', onMessage);
+
  centralSaveTimer = setTimeout(()=>{
   window.removeEventListener('message', onMessage);
   centralSavePending = false;
   botao.disabled = false;
   botao.textContent = '☁️ Salvar levantamento e compartilhar PDF';
   alert('O serviço não confirmou o recebimento. Verifique a URL, a publicação do Apps Script e sua conexão antes de tentar novamente.');
- }, 25000);
+ },25000);
+
  form.submit();
 }
 
